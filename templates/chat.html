@@ -1,0 +1,590 @@
+<style>
+  .ai-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    color: var(--admin-foreground);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .ai-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .ai-top, .ai-card {
+    background: var(--admin-card);
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius-lg);
+    box-shadow: var(--admin-shadow-xs);
+  }
+  .ai-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 1.25rem;
+    flex-shrink: 0;
+  }
+  .ai-top-side {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+  .ai-cred {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--admin-border);
+    background: var(--admin-muted);
+    color: var(--admin-muted-fg);
+  }
+  .ai-cred svg { width: 0.95rem; height: 0.95rem; display: block; }
+  .ai-cred-ok { color: var(--admin-success); background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.4); }
+  .ai-cred-rejected { color: var(--admin-danger); background: rgba(248, 113, 113, 0.14); border-color: rgba(248, 113, 113, 0.4); }
+  .ai-cred-missing { color: #d97706; background: rgba(217, 119, 6, 0.14); border-color: rgba(217, 119, 6, 0.4); }
+    .ai-kicker {
+      margin: 0 0 0.2rem;
+      font-size: 0.75rem;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--admin-primary);
+    }
+    .ai-model {
+      display: block;
+      width: min(18rem, 100%);
+      margin-top: 0.55rem;
+      height: 2.25rem;
+      padding: 0 0.65rem;
+      font: inherit;
+      color: var(--admin-foreground);
+      background: var(--admin-background);
+      border: 1px solid var(--admin-input);
+      border-radius: var(--admin-radius);
+    }
+    .ai-model:focus {
+      outline: none;
+      border-color: var(--admin-primary);
+      box-shadow: 0 0 0 3px var(--admin-primary-soft);
+    }
+  .ai-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+  .ai-desc, .ai-hint, .ai-meta, .ai-conn {
+    margin: 0.35rem 0 0;
+    color: var(--admin-muted-fg);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  .ai-conn { margin: 0; }
+  .ai-thread {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    flex: 1 1 auto;
+    min-height: 8rem;
+    padding: 1rem 1.25rem;
+  }
+  .ai-empty {
+    margin: auto;
+    max-width: 28rem;
+    text-align: center;
+    color: var(--admin-muted-fg);
+  }
+  .ai-empty strong {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: var(--admin-foreground);
+    font-size: 0.9375rem;
+  }
+  .ai-msg {
+    max-width: min(40rem, 100%);
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius);
+  }
+  .ai-msg-user {
+    margin-left: auto;
+    background: var(--admin-primary-soft);
+  }
+  .ai-msg-assistant {
+    margin-right: auto;
+    background: var(--admin-muted);
+  }
+  .ai-msg-body {
+    white-space: pre-wrap;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+  .ai-card-head {
+    padding: 0.9rem 1.25rem;
+    border-bottom: 1px solid var(--admin-border);
+  }
+  .ai-card-head h2 {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 650;
+  }
+  .ai-proposal { padding: 1rem 1.25rem; }
+  .ai-proposal + .ai-proposal { border-top: 1px solid var(--admin-border); }
+  .ai-proposal-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 650;
+  }
+  .ai-badge {
+    font-size: 0.6875rem;
+    font-weight: 650;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    background: var(--admin-primary-soft);
+    color: var(--admin-primary);
+  }
+  .ai-badge-failed {
+    background: rgba(248, 113, 113, 0.14);
+    color: var(--admin-danger);
+  }
+  .ai-pre {
+    margin: 0.75rem 0;
+    padding: 0.75rem 0.85rem;
+    white-space: pre-wrap;
+    background: var(--admin-background);
+    color: var(--admin-foreground);
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius);
+    font: 0.8125rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .ai-composer {
+    flex: 0 0 auto;
+    padding: 0.85rem 1rem 0.9rem;
+  }
+  .ai-label {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-weight: 600;
+  }
+  .ai-input {
+    display: block;
+    width: 100%;
+    min-height: 4.25rem;
+    padding: 0.7rem 0.75rem;
+    font: inherit;
+    color: var(--admin-foreground);
+    background: transparent;
+    border: 1px solid var(--admin-input);
+    border-radius: var(--admin-radius);
+    resize: vertical;
+  }
+  .ai-input:focus {
+    outline: none;
+    border-color: var(--admin-primary);
+    box-shadow: 0 0 0 3px var(--admin-primary-soft);
+  }
+  .ai-composer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 0.75rem;
+  }
+  .ai-btn, .ai-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.25rem;
+    padding: 0 1rem;
+    border-radius: var(--admin-radius);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ai-btn {
+    border: none;
+    background: var(--admin-primary);
+    color: var(--admin-primary-fg);
+  }
+  .ai-btn:hover { background: var(--admin-primary-hover); }
+    .ai-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ai-btn.is-busy { opacity: 1; }
+    .ai-spinner {
+      display: none;
+      width: 0.9rem;
+      height: 0.9rem;
+      margin-right: 0.45rem;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: ai-spin 0.7s linear infinite;
+    }
+    .ai-btn.is-busy .ai-spinner { display: inline-block; }
+    .ai-thinking { color: var(--admin-muted-fg); }
+    @keyframes ai-spin { to { transform: rotate(360deg); } }
+  .ai-btn-outline {
+    background: transparent;
+    color: var(--admin-foreground);
+    border: 1px solid var(--admin-border);
+  }
+  .ai-btn-outline:hover { background: var(--admin-muted); }
+  .ai-alert {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-radius: var(--admin-radius);
+    border: 1px solid var(--admin-border);
+  }
+  .ai-alert-success {
+    background: rgba(5, 150, 105, 0.1);
+    border-color: rgba(5, 150, 105, 0.28);
+    color: var(--admin-success);
+  }
+  .ai-alert-error {
+    background: rgba(220, 38, 38, 0.1);
+    border-color: rgba(220, 38, 38, 0.28);
+    color: var(--admin-danger);
+  }
+  .ai-alert-warning {
+    background: rgba(249, 115, 22, 0.14);
+    border-color: rgba(249, 115, 22, 0.4);
+    color: #c2410c;
+  }
+  @media (prefers-color-scheme: dark) {
+    .ai-alert-warning { color: #fdba74; }
+  }
+  @media (max-width: 640px) {
+    .ai-top, .ai-composer-row { flex-direction: column; align-items: stretch; }
+  }
+</style>
+<main class="ai-shell" id="ai-chat" data-ws="{{.WSURL}}" data-ready="{{if .Ready}}1{{else}}0{{end}}">
+  <header class="ai-top">
+    <div>
+      <p class="ai-kicker">{{.Backend}}</p>
+      <h1 class="ai-title">AI Chat</h1>
+      {{if .Models}}
+      <label class="ai-desc" for="ai-model">Model</label>
+      <select class="ai-model" id="ai-model" aria-label="Model">
+        {{range .Models}}
+        <option value="{{.Name}}" {{if .Selected}}selected{{end}} {{if not .Active}}disabled{{end}}>{{.Name}}{{if not .Active}} · inactive{{end}}</option>
+        {{end}}
+      </select>
+      {{else if .Model}}
+      <p class="ai-desc">{{.Model}}</p>
+      {{end}}
+      <p class="ai-desc">Draft articles and bios, then apply the changes you want to keep. API keys stay in this extension. Other extensions call the socket and never see them.</p>
+    </div>
+    <div class="ai-top-side">
+      <span class="ai-cred ai-cred-{{.CredentialState}}" title="{{.CredentialDetail}}" role="img" aria-label="{{.CredentialDetail}}">
+        {{if eq .CredentialState "ok"}}
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>
+        {{else if eq .CredentialState "rejected"}}
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+        {{else}}
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="3"/></svg>
+        {{end}}
+      </span>
+      <a class="ai-btn-outline" href="{{.ConfigURL}}">Configure backends</a>
+    </div>
+  </header>
+
+  <div id="ai-alerts">
+    {{if not .Ready}}<p class="ai-alert ai-alert-warning">Add an API key for the active backend before sending a message.</p>{{end}}
+    {{if .Notice}}<p class="ai-alert ai-alert-success">{{.Notice}}</p>{{end}}
+    {{if .Error}}<p class="ai-alert ai-alert-error">{{.Error}}</p>{{end}}
+  </div>
+
+  <div class="ai-stage" id="ai-stage">
+    <section class="ai-card ai-thread" id="ai-thread" aria-label="Conversation">
+      {{range .Messages}}
+      <article class="ai-msg {{if eq .Role "assistant"}}ai-msg-assistant{{else}}ai-msg-user{{end}}">
+        <div class="ai-meta">{{if eq .Role "assistant"}}Assistant{{else}}You{{end}} · {{.When}}</div>
+        <div class="ai-msg-body">{{.Body}}</div>
+      </article>
+      {{else}}
+      <div class="ai-empty">
+        <strong>No messages yet</strong>
+        Ask for an article, a biography, a homepage block, or a menu item. Nothing is written to the site until you apply a change.
+      </div>
+      {{end}}
+    </section>
+
+    <section class="ai-card" id="ai-proposals" aria-label="Proposed changes" {{if not .Actions}}hidden{{end}}>
+      <div class="ai-card-head">
+        <h2>Proposed changes</h2>
+        <p class="ai-desc">Review each change, then apply it. Articles stay drafts unless the proposal says published. Blocks and menu items are added when you apply them.</p>
+      </div>
+      <div id="ai-proposal-list">
+        {{range .Actions}}
+        <article class="ai-proposal" data-id="{{.ID}}">
+          <div class="ai-proposal-title">
+            {{.Summary}}
+            <span class="ai-badge{{if eq .Status "failed"}} ai-badge-failed{{end}}">{{.Status}}</span>
+          </div>
+          {{if .Result}}<p class="ai-desc">{{.Result}}</p>{{end}}
+          <pre class="ai-pre">{{.Detail}}</pre>
+          {{if .CanApply}}
+          <button class="ai-btn ai-apply" type="button">Apply</button>
+          {{end}}
+        </article>
+        {{end}}
+      </div>
+    </section>
+  </div>
+
+  <form class="ai-card ai-composer" id="ai-composer">
+    <label class="ai-label" for="ai-chat-message">Message</label>
+    <textarea class="ai-input" id="ai-chat-message" rows="3" required placeholder="Write a draft article about the spring maintenance schedule." {{if not .Ready}}disabled{{end}}></textarea>
+    <div class="ai-composer-row">
+      <p class="ai-hint">The assistant can propose new articles and bios. You decide what gets saved.</p>
+      <p class="ai-conn" id="ai-conn" hidden></p>
+      <button class="ai-btn" id="ai-send" type="submit" {{if not .Ready}}disabled{{end}}>
+        <span class="ai-spinner" aria-hidden="true"></span>
+        <span id="ai-send-label">Send</span>
+      </button>
+    </div>
+  </form>
+</main>
+<script>
+(function () {
+  var root = document.getElementById("ai-chat");
+  if (!root || root.dataset.bound === "1") return;
+  root.dataset.bound = "1";
+  var path = root.getAttribute("data-ws");
+  var ready = root.getAttribute("data-ready") === "1";
+  var thread = document.getElementById("ai-thread");
+  var stage = document.getElementById("ai-stage");
+  var proposals = document.getElementById("ai-proposals");
+  var proposalList = document.getElementById("ai-proposal-list");
+  var alerts = document.getElementById("ai-alerts");
+  var form = document.getElementById("ai-composer");
+  var input = document.getElementById("ai-chat-message");
+  var sendBtn = document.getElementById("ai-send");
+  var sendLabel = document.getElementById("ai-send-label");
+  var modelSelect = document.getElementById("ai-model");
+  var connNote = document.getElementById("ai-conn");
+  var socket = null;
+  var pending = false;
+  var closed = false;
+  var retry = 0;
+
+  function wsURL() {
+    var proto = location.protocol === "https:" ? "wss:" : "ws:";
+    return proto + "//" + location.host + path;
+  }
+
+  function setAlert(kind, text) {
+    alerts.textContent = "";
+    if (!text) return;
+    var p = document.createElement("p");
+    p.className = "ai-alert ai-alert-" + kind;
+    p.textContent = text;
+    alerts.appendChild(p);
+  }
+
+  function scrollDown() {
+    stage.scrollTop = stage.scrollHeight;
+  }
+
+  function addMessage(role, body, when) {
+    var empty = thread.querySelector(".ai-empty");
+    if (empty) empty.remove();
+    var article = document.createElement("article");
+    article.className = "ai-msg " + (role === "assistant" ? "ai-msg-assistant" : "ai-msg-user");
+    var meta = document.createElement("div");
+    meta.className = "ai-meta";
+    meta.textContent = (role === "assistant" ? "Assistant" : "You") + (when ? " · " + when : "");
+    var text = document.createElement("div");
+    text.className = "ai-msg-body";
+    text.textContent = body;
+    article.appendChild(meta);
+    article.appendChild(text);
+    thread.appendChild(article);
+    scrollDown();
+  }
+
+  function renderAction(action) {
+    var article = document.createElement("article");
+    article.className = "ai-proposal";
+    article.dataset.id = String(action.id);
+    var title = document.createElement("div");
+    title.className = "ai-proposal-title";
+    title.appendChild(document.createTextNode(action.summary + " "));
+    var badge = document.createElement("span");
+    badge.className = "ai-badge" + (action.status === "failed" ? " ai-badge-failed" : "");
+    badge.textContent = action.status;
+    title.appendChild(badge);
+    article.appendChild(title);
+    if (action.detail) {
+      var pre = document.createElement("pre");
+      pre.className = "ai-pre";
+      pre.textContent = action.detail;
+      article.appendChild(pre);
+    }
+    if (action.can_apply) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "ai-btn ai-apply";
+      button.textContent = "Apply";
+      article.appendChild(button);
+    }
+    proposalList.appendChild(article);
+    proposals.hidden = false;
+  }
+
+  function showThinking() {
+    if (document.getElementById("ai-thinking")) return;
+    var empty = thread.querySelector(".ai-empty");
+    if (empty) empty.remove();
+    var article = document.createElement("article");
+    article.id = "ai-thinking";
+    article.className = "ai-msg ai-msg-assistant";
+    article.setAttribute("aria-live", "polite");
+    var meta = document.createElement("div");
+    meta.className = "ai-meta";
+    meta.textContent = "Assistant";
+    var body = document.createElement("div");
+    body.className = "ai-msg-body ai-thinking";
+    body.textContent = "Thinking…";
+    article.appendChild(meta);
+    article.appendChild(body);
+    thread.appendChild(article);
+    scrollDown();
+  }
+
+  function hideThinking() {
+    var node = document.getElementById("ai-thinking");
+    if (node) node.remove();
+  }
+
+  function setBusy(on) {
+    pending = on;
+    sendBtn.disabled = on || !ready;
+    input.disabled = on || !ready;
+    sendBtn.classList.toggle("is-busy", on);
+    sendBtn.setAttribute("aria-busy", on ? "true" : "false");
+    if (sendLabel) sendLabel.textContent = on ? "Thinking…" : "Send";
+    if (on) showThinking();
+    else hideThinking();
+  }
+
+  function connect() {
+    if (closed) return;
+    connNote.hidden = false;
+    connNote.textContent = retry ? "Reconnecting…" : "Connecting…";
+    var ws = new WebSocket(wsURL());
+    socket = ws;
+    ws.onopen = function () {
+      retry = 0;
+      connNote.hidden = true;
+      connNote.textContent = "";
+    };
+    ws.onmessage = function (ev) {
+      var msg;
+      try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      if (msg.type === "turn") {
+        setBusy(false);
+        if (msg.user) addMessage("user", msg.user.body, msg.user.when);
+        if (msg.assistant) addMessage("assistant", msg.assistant.body, msg.assistant.when);
+        (msg.actions || []).forEach(renderAction);
+        input.value = "";
+        setAlert("success", msg.notice || "");
+        scrollDown();
+      } else if (msg.type === "model") {
+        if (modelSelect && msg.model) modelSelect.value = msg.model;
+      } else if (msg.type === "applied") {
+        var node = proposalList.querySelector('[data-id="' + msg.id + '"]');
+        if (node) node.remove();
+        if (!proposalList.children.length) proposals.hidden = true;
+        setAlert("success", msg.notice || "Saved.");
+      } else if (msg.type === "error") {
+        setBusy(false);
+        if (msg.user) {
+          addMessage("user", msg.user.body, msg.user.when);
+          input.value = "";
+        }
+        setAlert("error", msg.detail || "Something went wrong.");
+        if (msg.id) {
+          var failed = proposalList.querySelector('[data-id="' + msg.id + '"] .ai-badge');
+          if (failed) {
+            failed.textContent = "failed";
+            failed.classList.add("ai-badge-failed");
+          }
+          var button = proposalList.querySelector('[data-id="' + msg.id + '"] .ai-apply');
+          if (button) button.disabled = false;
+        }
+      }
+    };
+    ws.onclose = function () {
+      if (socket === ws) socket = null;
+      if (closed) return;
+      setBusy(false);
+      connNote.hidden = false;
+      connNote.textContent = "Offline";
+      retry += 1;
+      window.setTimeout(connect, Math.min(5000, 400 * retry));
+    };
+  }
+
+  proposalList.addEventListener("click", function (event) {
+    var button = event.target.closest(".ai-apply");
+    if (!button || button.disabled) return;
+    var article = button.closest(".ai-proposal");
+    if (!article) return;
+    if (!socket || socket.readyState !== 1) {
+      setAlert("error", "The chat connection is offline.");
+      return;
+    }
+    button.disabled = true;
+    socket.send(JSON.stringify({ type: "apply", id: Number(article.dataset.id) }));
+  });
+
+  if (modelSelect) {
+    modelSelect.addEventListener("change", function () {
+      if (!socket || socket.readyState !== 1) {
+        setAlert("error", "The chat connection is offline.");
+        return;
+      }
+      socket.send(JSON.stringify({ type: "model", text: modelSelect.value }));
+    });
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var text = input.value.trim();
+    if (!text || pending || !ready) return;
+    if (!socket || socket.readyState !== 1) {
+      setAlert("error", "The chat connection is offline.");
+      return;
+    }
+    setBusy(true);
+    setAlert("", "");
+    socket.send(JSON.stringify({ type: "message", text: text }));
+  });
+
+  document.addEventListener("turbo:before-cache", shutdown);
+  window.addEventListener("pagehide", shutdown);
+  function shutdown() {
+    closed = true;
+    if (socket) socket.close();
+  }
+
+  connect();
+  scrollDown();
+})();
+</script>
