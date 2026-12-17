@@ -142,6 +142,19 @@ func (app *chatApp) sendChat(ctx context.Context, text string) (chatTurn, error)
 	return turn, nil
 }
 
+func (app *chatApp) clearChat() error {
+	db, err := app.db()
+	if err != nil {
+		return err
+	}
+	return db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("DELETE FROM " + app.actionsTable).Error; err != nil {
+			return err
+		}
+		return tx.Exec("DELETE FROM " + app.messagesTable).Error
+	})
+}
+
 func (app *chatApp) recentMessages(db *gorm.DB) ([]chatMessage, error) {
 	var rows []chatMessage
 	err := db.Table(app.messagesTable).Order("message_id desc").Limit(historyMessages).Find(&rows).Error

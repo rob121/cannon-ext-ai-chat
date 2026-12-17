@@ -290,6 +290,7 @@
       <p class="ai-desc">Draft articles and bios, then apply the changes you want to keep. API keys stay in this extension. Other extensions call the socket and never see them.</p>
     </div>
     <div class="ai-top-side">
+      <button class="ai-btn-outline" id="ai-clear" type="button" {{if not .Messages}}hidden{{end}}>Clear chat</button>
       <span class="ai-cred ai-cred-{{.CredentialState}}" title="{{.CredentialDetail}}" role="img" aria-label="{{.CredentialDetail}}">
         {{if eq .CredentialState "ok"}}
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>
@@ -376,6 +377,7 @@
   var input = document.getElementById("ai-chat-message");
   var sendBtn = document.getElementById("ai-send");
   var sendLabel = document.getElementById("ai-send-label");
+  var clearBtn = document.getElementById("ai-clear");
   var modelSelect = document.getElementById("ai-model");
   var connNote = document.getElementById("ai-conn");
   var socket = null;
@@ -404,6 +406,10 @@
   function addMessage(role, body, when) {
     var empty = thread.querySelector(".ai-empty");
     if (empty) empty.remove();
+    if (clearBtn) {
+      clearBtn.hidden = false;
+      clearBtn.disabled = false;
+    }
     var article = document.createElement("article");
     article.className = "ai-msg " + (role === "assistant" ? "ai-msg-assistant" : "ai-msg-user");
     var meta = document.createElement("div");
@@ -505,6 +511,22 @@
         input.value = "";
         setAlert("success", msg.notice || "");
         scrollDown();
+      } else if (msg.type === "cleared") {
+        thread.textContent = "";
+        var empty = document.createElement("div");
+        empty.className = "ai-empty";
+        var title = document.createElement("strong");
+        title.textContent = "No messages yet";
+        empty.appendChild(title);
+        empty.appendChild(document.createTextNode("Ask for an article, a biography, a homepage block, or a menu item. Nothing is written to the site until you apply a change."));
+        thread.appendChild(empty);
+        proposalList.textContent = "";
+        proposals.hidden = true;
+        if (clearBtn) {
+          clearBtn.hidden = true;
+          clearBtn.disabled = false;
+        }
+        setAlert("success", msg.notice || "Conversation cleared.");
       } else if (msg.type === "model") {
         if (modelSelect && msg.model) modelSelect.value = msg.model;
       } else if (msg.type === "applied") {
@@ -514,6 +536,7 @@
         setAlert("success", msg.notice || "Saved.");
       } else if (msg.type === "error") {
         setBusy(false);
+        if (clearBtn) clearBtn.disabled = false;
         if (msg.user) {
           addMessage("user", msg.user.body, msg.user.when);
           input.value = "";
@@ -553,6 +576,19 @@
     button.disabled = true;
     socket.send(JSON.stringify({ type: "apply", id: Number(article.dataset.id) }));
   });
+
+  if (clearBtn) {
+    clearBtn.addEventListener("click", function () {
+      if (pending) return;
+      if (!window.confirm("Clear this conversation? Messages and changes you have not applied will be removed.")) return;
+      if (!socket || socket.readyState !== 1) {
+        setAlert("error", "The chat connection is offline.");
+        return;
+      }
+      clearBtn.disabled = true;
+      socket.send(JSON.stringify({ type: "clear" }));
+    });
+  }
 
   if (modelSelect) {
     modelSelect.addEventListener("change", function () {

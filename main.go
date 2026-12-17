@@ -6,6 +6,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 
@@ -46,9 +47,23 @@ type chatApp struct {
 }
 
 func main() {
+	if !hasDataArg(os.Args) {
+		if err := ensureDashboardBlock(); err != nil {
+			log.Printf("ai chat dashboard block: %v", err)
+		}
+	}
 	if err := newServer().Run(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func hasDataArg(args []string) bool {
+	for _, arg := range args {
+		if arg == "--data" || strings.HasPrefix(arg, "--data=") {
+			return true
+		}
+	}
+	return false
 }
 
 func newServer() *extension.Server {
@@ -83,6 +98,11 @@ func newServer() *extension.Server {
 		UISchema: configUI,
 	}}, settingsStore{table: app.settingsTable, app: app}))
 	s.HandleAdmin("/admin", app.admin)
+	s.RegisterBlock(extension.BlockDefinition{
+		ID:     dashboardBlockID,
+		Title:  "AI Chat",
+		Spaces: []string{dashboardBlockSpace},
+	}, renderDashboardBlock)
 	s.Handle(adminSocketPath, app.serveAdminSocket)
 	s.Handle(api.ChatPath, app.serveChat)
 	return s

@@ -63,6 +63,8 @@ func (app *chatApp) serveAdminSocket(w http.ResponseWriter, r *http.Request) {
 			app.writeSocketApply(conn, in.ID)
 		case "model":
 			app.writeSocketModel(conn, in.Text)
+		case "clear":
+			app.writeSocketClear(conn)
 		default:
 			_ = conn.WriteJSON(wsServerMessage{Type: "error", Detail: "Unknown request."})
 		}
@@ -113,6 +115,16 @@ func (app *chatApp) writeSocketModel(conn *websocket.Conn, name string) {
 		return
 	}
 	_ = conn.WriteJSON(wsServerMessage{Type: "model", Model: name})
+}
+
+func (app *chatApp) writeSocketClear(conn *websocket.Conn) {
+	app.chatMu.Lock()
+	defer app.chatMu.Unlock()
+	if err := app.clearChat(); err != nil {
+		_ = conn.WriteJSON(wsServerMessage{Type: "error", Detail: err.Error()})
+		return
+	}
+	_ = conn.WriteJSON(wsServerMessage{Type: "cleared", Notice: "Conversation cleared."})
 }
 
 func (app *chatApp) writeSocketApply(conn *websocket.Conn, id uint) {
