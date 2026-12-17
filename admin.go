@@ -17,6 +17,14 @@ var chatTemplate = template.Must(template.ParseFS(templateFiles, "templates/chat
 
 const configURL = "/admin/configuration/extensions/" + extensionName + "/general"
 
+// htmlInline asks Cannon to place the chat in the admin document when that header is supported.
+// Older Cannon builds ignore the header and keep the framed admin page.
+func htmlInline(status int, body string) extension.WireResponse {
+	resp := extension.HTML(status, body)
+	resp.Header["X-Cannon-Admin-Display"] = []string{"inline"}
+	return resp
+}
+
 func (app *chatApp) admin(req extension.WireRequest) extension.WireResponse {
 	if !extension.UserAuthenticated(req) || !extension.UserCan(req, managePermission) {
 		return extension.Error(http.StatusForbidden, "permission denied")
@@ -107,7 +115,7 @@ func (app *chatApp) renderChat(req extension.WireRequest, base, notice, problem 
 	if err := chatTemplate.Execute(&buf, page); err != nil {
 		return extension.Error(http.StatusInternalServerError, err.Error())
 	}
-	return extension.HTMLInline(http.StatusOK, buf.String())
+	return htmlInline(http.StatusOK, buf.String())
 }
 
 type chatPage struct {

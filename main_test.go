@@ -78,13 +78,6 @@ func TestAdminChatProposesAndApplies(t *testing.T) {
 		t.Fatal("chat page is missing the model menu")
 	}
 
-	capsReq := httptest.NewRequest(http.MethodGet, "/capabilities", nil)
-	capsRec := httptest.NewRecorder()
-	handler.ServeHTTP(capsRec, capsReq)
-	if !strings.Contains(capsRec.Body.String(), adminSocketPath) {
-		t.Fatalf("capabilities %s", capsRec.Body.String())
-	}
-
 	blocked := httptest.NewRequest(http.MethodGet, adminSocketPath, nil)
 	blockedRec := httptest.NewRecorder()
 	handler.ServeHTTP(blockedRec, blocked)

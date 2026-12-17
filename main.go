@@ -28,7 +28,7 @@ const (
 	managePermission     = extensionName + ".manage"
 	maxAPIMessages       = 40
 	maxAPIMessageBytes   = 16000
-	adminSocketPath      = "/chat/ws"
+	adminSocketPath      = "/terminal/ws"
 )
 
 type chatApp struct {
@@ -83,7 +83,7 @@ func newServer() *extension.Server {
 		UISchema: configUI,
 	}}, settingsStore{table: app.settingsTable, app: app}))
 	s.HandleAdmin("/admin", app.admin)
-	s.HandleAdminSocket(adminSocketPath, app.serveAdminSocket)
+	s.Handle(adminSocketPath, app.serveAdminSocket)
 	s.Handle(api.ChatPath, app.serveChat)
 	return s
 }
